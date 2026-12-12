@@ -21,7 +21,11 @@ report(2).docx, photo - Copy.jpg, photo - копия.jpg …
 - двойной клик открывает файл, кнопка «Открыть папку» открывает папку;
 - удаление с подтверждением: в Корзину (если установлен `send2trash`) или навсегда.
 
-## Запуск
+## Скачать
+Готовая программа (без установки Python): **[последний релиз](https://github.com/Invite741/File_Cleaner/releases/latest)** —
+`FileCleaner-Windows.exe`, `FileCleaner-macOS.zip` или `FileCleaner-Linux`.
+
+## Запуск из исходников
 Нужен Python 3.9+ с Tkinter (в Windows и macOS он уже есть; в Linux: `sudo apt install python3-tk`).
 
 ```bash

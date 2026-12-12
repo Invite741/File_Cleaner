@@ -1,0 +1,66 @@
+name: Build release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            asset: FileCleaner-Windows.exe
+            built: dist/FileCleaner.exe
+          - os: macos-latest
+            asset: FileCleaner-macOS.zip
+            built: dist/FileCleaner.app
+          - os: ubuntu-latest
+            asset: FileCleaner-Linux
+            built: dist/FileCleaner
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install pyinstaller send2trash
+      - name: Build
+        run: pyinstaller --onefile --windowed --name FileCleaner file_cleaner.py
+      - name: Package (Windows / Linux)
+        if: runner.os != 'macOS'
+        shell: bash
+        run: mkdir -p out && cp "${{ matrix.built }}" "out/${{ matrix.asset }}"
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: mkdir -p out && cd dist && ditto -c -k --keepParent FileCleaner.app "../out/${{ matrix.asset }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: out/${{ matrix.asset }}
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          body: |
+            ## Скачать
+            - **Windows:** `FileCleaner-Windows.exe` — скачайте и запустите двойным щелчком.
+            - **macOS:** `FileCleaner-macOS.zip` — распакуйте; при первом запуске: правый клик → «Открыть».
+            - **Linux:** `FileCleaner-Linux` — `chmod +x FileCleaner-Linux && ./FileCleaner-Linux`.
+
+            Программа находит копии файлов вида «Practice task 1 (1) (1).pdf» и позволяет удалить их (в Корзину).
